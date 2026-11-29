@@ -90,11 +90,16 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
   );
 
   const [selectedPetId, setSelectedPetId] = useState(null);
+  const [linkedAppointmentId, setLinkedAppointmentId] = useState(null);
+
   const [recordType, setRecordType] = useState("");
   const [title, setTitle] = useState("");
   const [recordDate, setRecordDate] = useState(new Date());
   const [clinic, setClinic] = useState("");
   const [notes, setNotes] = useState("");
+
+  // Lock pet selection for records linked to an appointment.
+  const isPetLocked = isFromAppointment || Boolean(linkedAppointmentId);
 
   // Newly selected files, not uploaded yet.
   const [attachments, setAttachments] = useState([]);
@@ -177,7 +182,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
           supabase
             .from("medical_records")
             .select(
-              "id, pet_id, title, record_type, record_date, clinic, notes",
+              "id, pet_id, title, record_type, record_date, clinic, notes, appointment_id",
             )
             .eq("id", recordId)
             .eq("user_id", user.id)
@@ -199,6 +204,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
         const data = recordResult.data;
 
         setSelectedPetId(data.pet_id);
+        setLinkedAppointmentId(data.appointment_id || null);
         setRecordType(data.record_type);
         setTitle(data.title);
         setRecordDate(parseDate(data.record_date));
@@ -404,18 +410,22 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
     let attachmentsSaved = false;
 
     try {
-      // Recheck the appointment before saving.
-      if (isFromAppointment) {
+      // Recheck the linked appointment before creating or editing a record.
+      const relatedAppointmentId = isFromAppointment
+        ? appointmentId
+        : linkedAppointmentId;
+
+      if (relatedAppointmentId) {
         const { data: appointment, error: appointmentError } = await supabase
           .from("appointments")
           .select("id, pet_id, status")
-          .eq("id", appointmentId)
+          .eq("id", relatedAppointmentId)
           .eq("user_id", user.id)
           .single();
 
         if (appointmentError) throw appointmentError;
 
-        if (appointment.status !== "completed") {
+        if (isFromAppointment && appointment.status !== "completed") {
           throw new Error(
             "Only completed appointments can be added to Medical Records.",
           );
@@ -724,7 +734,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
                     selectedPetId === pet.id && styles.selectedOption,
                   ]}
                   onPress={() => {
-                    if (isFromAppointment) return;
+                    if (isPetLocked) return;
 
                     setSelectedPetId(pet.id);
                     setErrors((prev) => ({
@@ -732,7 +742,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
                       pet: undefined,
                     }));
                   }}
-                  disabled={isFromAppointment}
+                  disabled={isPetLocked}
                 >
                   <Ionicons
                     name="paw-outline"

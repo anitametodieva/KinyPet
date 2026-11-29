@@ -33,7 +33,11 @@ export default function LoginScreen({ navigation }) {
   }
 
   async function handleLogin() {
-    if (!email.trim() || !password) {
+    if (isSubmitting) return;
+
+    const trimmedEmail = email.trim();
+
+    if (!trimmedEmail || !password) {
       Alert.alert(
         "Missing information",
         "Please enter your email and password.",
@@ -41,12 +45,15 @@ export default function LoginScreen({ navigation }) {
       return;
     }
 
-    if (isSubmitting) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      Alert.alert("Invalid email", "Please enter a valid email address.");
+      return;
+    }
 
     setIsSubmitting(true);
 
     try {
-      await signIn(email, password);
+      await signIn(trimmedEmail, password);
     } catch (error) {
       Alert.alert(
         "Login failed",

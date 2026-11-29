@@ -99,6 +99,8 @@ export default function AddPetScreen({ navigation }) {
   }
 
   async function handleSavePet() {
+    Keyboard.dismiss();
+
     if (saving || !validateForm()) return;
 
     if (!user) {
@@ -194,7 +196,13 @@ export default function AddPetScreen({ navigation }) {
               icon="paw-outline"
               placeholder="Your pet's name"
               value={name}
-              onChangeText={setName}
+              onChangeText={(value) => {
+                setName(value);
+                setErrors((prev) => ({
+                  ...prev,
+                  name: undefined,
+                }));
+              }}
               onFocus={() => scrollToField("name")}
               autoCapitalize="words"
               error={errors.name}
@@ -319,7 +327,13 @@ export default function AddPetScreen({ navigation }) {
               icon="scale-outline"
               placeholder="e.g. 4.5"
               value={weight}
-              onChangeText={setWeight}
+              onChangeText={(value) => {
+                setWeight(value);
+                setErrors((prev) => ({
+                  ...prev,
+                  weight: undefined,
+                }));
+              }}
               onFocus={() => scrollToField("weight")}
               keyboardType="decimal-pad"
               error={errors.weight}

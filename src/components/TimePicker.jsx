@@ -39,8 +39,8 @@ export default function TimePicker({ label = "Time", value, onChange }) {
         is24Hour: true,
         display: "default",
 
-        onChange: (event, selectedTime) => {
-          if (event.type === "set" && selectedTime) {
+        onValueChange: (_, selectedTime) => {
+          if (selectedTime) {
             onChange(selectedTime);
           }
         },
@@ -79,7 +79,7 @@ export default function TimePicker({ label = "Time", value, onChange }) {
             mode="time"
             display="spinner"
             is24Hour={true}
-            onChange={(event, selectedTime) => {
+            onValueChange={(_, selectedTime) => {
               if (selectedTime) {
                 setTemporaryTime(selectedTime);
               }

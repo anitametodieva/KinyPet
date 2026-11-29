@@ -266,13 +266,19 @@ export default function AddAppointmentScreen({ route, navigation }) {
       };
 
       if (isEditMode) {
-        const { error } = await supabase
+        const { data, error } = await supabase
           .from("appointments")
           .update(appointmentData)
           .eq("id", appointmentId)
-          .eq("user_id", user.id);
+          .eq("user_id", user.id)
+          .select("id")
+          .single();
 
         if (error) throw error;
+
+        if (!data) {
+          throw new Error("Appointment not found.");
+        }
       } else {
         const { error } = await supabase.from("appointments").insert({
           ...appointmentData,

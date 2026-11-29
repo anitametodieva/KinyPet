@@ -47,8 +47,8 @@ export default function DatePicker({
         minimumDate,
         maximumDate,
 
-        onChange: (event, selectedDate) => {
-          if (event.type === "set" && selectedDate) {
+        onValueChange: (_, selectedDate) => {
+          if (selectedDate) {
             onChange(selectedDate);
           }
         },
@@ -90,8 +90,9 @@ export default function DatePicker({
             value={temporaryDate}
             mode="date"
             display="spinner"
+            minimumDate={minimumDate}
             maximumDate={maximumDate}
-            onValueChange={(event, selectedDate) => {
+            onValueChange={(_, selectedDate) => {
               if (selectedDate) {
                 setTemporaryDate(selectedDate);
               }
