@@ -19,7 +19,12 @@ export default function PasswordRecoveryHandler({ children }) {
 
       const parsed = Linking.parse(url);
 
-      if (parsed.path !== "reset-password") return;
+      if (
+        parsed.path !== "reset-password" &&
+        parsed.hostname !== "reset-password"
+      ) {
+        return;
+      }
 
       handledUrls.current.add(url);
       setIsProcessing(true);
