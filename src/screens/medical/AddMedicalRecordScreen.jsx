@@ -395,9 +395,13 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
 
     setIsSubmitting(true);
 
-    const uploadedPaths = [];
+    const uploadedFiles = [];
+
     let targetRecordId = recordId;
+    let recordSaveStarted = false;
     let recordSaved = false;
+    let attachmentSaveStarted = false;
+    let attachmentsSaved = false;
 
     try {
       // Recheck the appointment before saving.
@@ -436,7 +440,20 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
           : {}),
       };
 
-      // Save the medical record first.
+      // Upload all new files before changing the database.
+      for (const file of attachments) {
+        const path = await uploadMedicalDocument(file, user.id);
+
+        uploadedFiles.push({
+          file_path: path,
+          file_name: getUploadedFileName(file, path),
+          file_type: getStoredFileType(path),
+        });
+      }
+
+      // Save the medical record.
+      recordSaveStarted = true;
+
       if (isEditMode) {
         const { data, error } = await supabase
           .from("medical_records")
@@ -466,43 +483,52 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
 
       recordSaved = true;
 
-      // Upload and register each new attachment.
-      for (const file of attachments) {
-        const path = await uploadMedicalDocument(file, user.id);
-
-        uploadedPaths.push(path);
-
-        const { error } = await supabase.from("medical_attachments").insert({
+      // Register all new attachments in one database request.
+      if (uploadedFiles.length > 0) {
+        const attachmentRows = uploadedFiles.map((file) => ({
+          ...file,
           medical_record_id: targetRecordId,
           user_id: user.id,
-          file_path: path,
-          file_name: getUploadedFileName(file, path),
-          file_type: getStoredFileType(path),
-        });
+        }));
+
+        attachmentSaveStarted = true;
+
+        const { error } = await supabase
+          .from("medical_attachments")
+          .insert(attachmentRows);
 
         if (error) throw error;
       }
 
-      // Remove attachment database rows after new files are saved.
-      for (const file of existingAttachments) {
-        if (!removedAttachmentIds.includes(file.id)) continue;
+      attachmentsSaved = true;
 
+      // Remove old attachments only after new files are saved.
+      const filesToRemove = existingAttachments.filter((file) =>
+        removedAttachmentIds.includes(file.id),
+      );
+
+      if (filesToRemove.length > 0) {
         const { error } = await supabase
           .from("medical_attachments")
           .delete()
-          .eq("id", file.id)
+          .in(
+            "id",
+            filesToRemove.map((file) => file.id),
+          )
           .eq("medical_record_id", targetRecordId)
           .eq("user_id", user.id);
 
         if (error) throw error;
 
-        try {
-          await deleteMedicalDocument(file.file_path);
-        } catch (cleanupError) {
-          console.error(
-            "Could not remove attachment from Storage:",
-            cleanupError,
-          );
+        for (const file of filesToRemove) {
+          try {
+            await deleteMedicalDocument(file.file_path);
+          } catch (cleanupError) {
+            console.warn(
+              "Could not remove old attachment from Storage:",
+              cleanupError,
+            );
+          }
         }
       }
 
@@ -517,27 +543,69 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
             onPress: handleSaveSuccess,
           },
         ],
+        { cancelable: false },
       );
     } catch (error) {
       console.error("Error saving medical record:", error);
 
-      // The database record may already have been saved.
-      // Do not delete uploaded files referenced by medical_attachments.
-      if (!recordSaved) {
-        for (const path of uploadedPaths) {
-          try {
-            await deleteMedicalDocument(path);
-          } catch (cleanupError) {
-            console.error("Cleanup failed:", cleanupError);
+      // Clean up uploaded files that are not referenced
+      // by attachment database rows.
+      if (!attachmentsSaved && uploadedFiles.length > 0) {
+        try {
+          let referencedPaths = new Set();
+
+          if (attachmentSaveStarted) {
+            const { data, error: lookupError } = await supabase
+              .from("medical_attachments")
+              .select("file_path")
+              .eq("user_id", user.id)
+              .in(
+                "file_path",
+                uploadedFiles.map((file) => file.file_path),
+              );
+
+            if (lookupError) throw lookupError;
+
+            referencedPaths = new Set(
+              (data || []).map((file) => file.file_path),
+            );
           }
+
+          for (const file of uploadedFiles) {
+            if (referencedPaths.has(file.file_path)) continue;
+
+            try {
+              await deleteMedicalDocument(file.file_path);
+            } catch (cleanupError) {
+              console.warn("Could not clean up uploaded file:", cleanupError);
+            }
+          }
+        } catch (cleanupError) {
+          console.warn("Could not verify attachment references:", cleanupError);
         }
       }
 
-      Alert.alert(
-        "Error",
-        error.message ||
-          "Could not save all changes. Please reopen the record and check its attachments before retrying.",
-      );
+      // Avoid creating duplicate records by retrying
+      // when the database may already contain the changes.
+      if (recordSaved || recordSaveStarted) {
+        Alert.alert(
+          "Check Medical Record",
+          "Some changes may already have been saved. Please return to Medical Records and check the record and its attachments before trying again.",
+          [
+            {
+              text: "OK",
+              onPress: handleSaveSuccess,
+            },
+          ],
+          { cancelable: false },
+        );
+      } else {
+        Alert.alert(
+          "Save Failed",
+          error.message ||
+            "Could not save the medical record. Please try again.",
+        );
+      }
     } finally {
       setIsSubmitting(false);
     }
