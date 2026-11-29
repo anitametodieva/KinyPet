@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -9,6 +9,8 @@ import {
   ActivityIndicator,
   RefreshControl,
   Alert,
+  Animated,
+  Easing,
 } from "react-native";
 
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,6 +21,55 @@ import { useAuth } from "../../context/AuthContext";
 import { COLORS } from "../../constants/colors";
 import { getMedicalType } from "../../constants/medicalTypes";
 import { supabase } from "../../services/supabase";
+
+function FadeInView({
+  children,
+  style,
+  delay = 0,
+  distance = 12,
+  duration = 450,
+}) {
+  const progress = useRef(new Animated.Value(0)).current;
+
+  useFocusEffect(
+    useCallback(() => {
+      progress.setValue(0);
+
+      const animation = Animated.timing(progress, {
+        toValue: 1,
+        duration,
+        delay,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      });
+
+      animation.start();
+
+      return () => animation.stop();
+    }, [progress, delay, duration]),
+  );
+
+  return (
+    <Animated.View
+      style={[
+        style,
+        {
+          opacity: progress,
+          transform: [
+            {
+              translateY: progress.interpolate({
+                inputRange: [0, 1],
+                outputRange: [distance, 0],
+              }),
+            },
+          ],
+        },
+      ]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 function formatDate(date) {
   if (!date) return "";
@@ -55,14 +106,44 @@ function SectionHeader({ title, onPress }) {
 }
 
 function QuickAction({ icon, title, color, background, onPress }) {
-  return (
-    <Pressable style={styles.quickAction} onPress={onPress}>
-      <View style={[styles.quickActionIcon, { backgroundColor: background }]}>
-        <Ionicons name={icon} size={25} color={color} />
-      </View>
+  const scale = useRef(new Animated.Value(1)).current;
 
-      <Text style={styles.quickActionText}>{title}</Text>
-    </Pressable>
+  function animateScale(toValue) {
+    Animated.spring(scale, {
+      toValue,
+      speed: 30,
+      bounciness: 0,
+      useNativeDriver: true,
+    }).start();
+  }
+
+  useFocusEffect(
+    useCallback(() => {
+      scale.setValue(1);
+
+      return () => scale.stopAnimation();
+    }, [scale]),
+  );
+
+  return (
+    <Animated.View
+      style={[styles.quickActionWrapper, { transform: [{ scale }] }]}
+    >
+      <Pressable
+        style={styles.quickAction}
+        onPress={onPress}
+        onPressIn={() => animateScale(0.9)}
+        onPressOut={() => animateScale(1)}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+      >
+        <View style={[styles.quickActionIcon, { backgroundColor: background }]}>
+          <Ionicons name={icon} size={25} color={color} />
+        </View>
+
+        <Text style={styles.quickActionText}>{title}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -269,7 +350,14 @@ export default function HomeScreen({ navigation }) {
           </Pressable>
         </View>
 
-        <View style={styles.welcomeCard}>
+        {/* Animated Welcome Card */}
+
+        <FadeInView
+          style={styles.welcomeCard}
+          delay={200}
+          duration={800}
+          distance={25}
+        >
           <View style={styles.welcomeContent}>
             <Text style={styles.welcomeLabel}>YOUR PET CARE COMPANION</Text>
 
@@ -290,7 +378,7 @@ export default function HomeScreen({ navigation }) {
             color={COLORS.primary}
             style={styles.decorativePaw}
           />
-        </View>
+        </FadeInView>
 
         {loading ? (
           <ActivityIndicator
@@ -321,75 +409,89 @@ export default function HomeScreen({ navigation }) {
               onPress={() => navigation.navigate("Pets")}
             />
 
-            {pets.length > 0 ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.petList}
-              >
-                {pets.map((pet) => (
-                  <Pressable
-                    key={pet.id}
-                    style={styles.petCard}
-                    onPress={() => openPet(pet.id)}
-                  >
-                    <View style={styles.petPhotoContainer}>
-                      {pet.photo_url ? (
-                        <Image
-                          source={{ uri: pet.photo_url }}
-                          style={styles.petPhoto}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Ionicons name="paw" size={45} color={COLORS.primary} />
-                      )}
-                    </View>
+            <FadeInView delay={150} duration={500} distance={15}>
+              {pets.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.petList}
+                >
+                  {pets.map((pet) => (
+                    <Pressable
+                      key={pet.id}
+                      style={styles.petCard}
+                      onPress={() => openPet(pet.id)}
+                    >
+                      <View style={styles.petPhotoContainer}>
+                        {pet.photo_url ? (
+                          <Image
+                            source={{ uri: pet.photo_url }}
+                            style={styles.petPhoto}
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <Ionicons
+                            name="paw"
+                            size={45}
+                            color={COLORS.primary}
+                          />
+                        )}
+                      </View>
 
-                    <View style={styles.petBadge}>
-                      <Ionicons name="paw" size={15} color={COLORS.primary} />
-                    </View>
+                      <View style={styles.petBadge}>
+                        <Ionicons name="paw" size={15} color={COLORS.primary} />
+                      </View>
 
-                    <View style={styles.petInfo}>
-                      <Text style={styles.petName} numberOfLines={1}>
-                        {pet.name}
-                      </Text>
-
-                      <Text style={styles.petSpecies}>
-                        {formatSpecies(pet.species)}
-                      </Text>
-
-                      {pet.breed ? (
-                        <Text style={styles.petBreed} numberOfLines={1}>
-                          {pet.breed}
+                      <View style={styles.petInfo}>
+                        <Text style={styles.petName} numberOfLines={1}>
+                          {pet.name}
                         </Text>
-                      ) : null}
+
+                        <Text style={styles.petSpecies}>
+                          {formatSpecies(pet.species)}
+                        </Text>
+
+                        {pet.breed ? (
+                          <Text style={styles.petBreed} numberOfLines={1}>
+                            {pet.breed}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  ))}
+
+                  <Pressable style={styles.addPetCard} onPress={openAddPet}>
+                    <View style={styles.addPetIcon}>
+                      <Ionicons name="add" size={32} color={COLORS.primary} />
                     </View>
+
+                    <Text style={styles.addPetText}>Add Pet</Text>
                   </Pressable>
-                ))}
+                </ScrollView>
+              ) : (
+                <View style={styles.emptyCard}>
+                  <Ionicons
+                    name="paw-outline"
+                    size={42}
+                    color={COLORS.primary}
+                  />
 
-                <Pressable style={styles.addPetCard} onPress={openAddPet}>
-                  <View style={styles.addPetIcon}>
-                    <Ionicons name="add" size={32} color={COLORS.primary} />
-                  </View>
+                  <Text style={styles.emptyTitle}>
+                    Meet your first companion
+                  </Text>
 
-                  <Text style={styles.addPetText}>Add Pet</Text>
-                </Pressable>
-              </ScrollView>
-            ) : (
-              <View style={styles.emptyCard}>
-                <Ionicons name="paw-outline" size={42} color={COLORS.primary} />
+                  <Text style={styles.emptyText}>
+                    Add your pet and start your journey together.
+                  </Text>
 
-                <Text style={styles.emptyTitle}>Meet your first companion</Text>
-
-                <Text style={styles.emptyText}>
-                  Add your pet and start your journey together.
-                </Text>
-
-                <Pressable style={styles.smallButton} onPress={openAddPet}>
-                  <Text style={styles.smallButtonText}>Add Your First Pet</Text>
-                </Pressable>
-              </View>
-            )}
+                  <Pressable style={styles.smallButton} onPress={openAddPet}>
+                    <Text style={styles.smallButtonText}>
+                      Add Your First Pet
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </FadeInView>
 
             {/* Next Appointment */}
 
@@ -398,79 +500,83 @@ export default function HomeScreen({ navigation }) {
               onPress={() => navigation.navigate("Appointments")}
             />
 
-            {nextAppointment ? (
-              <Pressable
-                style={styles.appointmentCard}
-                onPress={() => openAppointment(nextAppointment.id)}
-              >
-                <View style={styles.appointmentIcon}>
-                  {nextAppointment.pets?.photo_url ? (
-                    <Image
-                      source={{ uri: nextAppointment.pets.photo_url }}
-                      style={styles.petPhoto}
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <Ionicons name="paw" size={30} color={COLORS.primary} />
-                  )}
-                </View>
+            <FadeInView delay={250} duration={450} distance={12}>
+              {nextAppointment ? (
+                <Pressable
+                  style={styles.appointmentCard}
+                  onPress={() => openAppointment(nextAppointment.id)}
+                >
+                  <View style={styles.appointmentIcon}>
+                    {nextAppointment.pets?.photo_url ? (
+                      <Image
+                        source={{
+                          uri: nextAppointment.pets.photo_url,
+                        }}
+                        style={styles.petPhoto}
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Ionicons name="paw" size={30} color={COLORS.primary} />
+                    )}
+                  </View>
 
-                <View style={styles.appointmentInfo}>
-                  <Text style={styles.upcomingLabel}>UPCOMING</Text>
+                  <View style={styles.appointmentInfo}>
+                    <Text style={styles.upcomingLabel}>UPCOMING</Text>
 
-                  <Text style={styles.appointmentTitle}>
-                    {nextAppointment.title}
-                  </Text>
-
-                  <Text style={styles.appointmentPet}>
-                    {nextAppointment.pets?.name || "Pet"}
-                  </Text>
-
-                  <Text style={styles.appointmentDate}>
-                    {formatDate(nextAppointment.appointment_date)}
-                    {nextAppointment.appointment_time
-                      ? ` · ${formatTime(nextAppointment.appointment_time)}`
-                      : ""}
-                  </Text>
-
-                  {nextAppointment.clinic ? (
-                    <Text style={styles.appointmentClinic}>
-                      {nextAppointment.clinic}
+                    <Text style={styles.appointmentTitle}>
+                      {nextAppointment.title}
                     </Text>
-                  ) : null}
-                </View>
 
-                <Ionicons
-                  name="chevron-forward"
-                  size={21}
-                  color={COLORS.primary}
-                />
-              </Pressable>
-            ) : (
-              <View style={styles.emptyAppointment}>
-                <View style={styles.appointmentIcon}>
+                    <Text style={styles.appointmentPet}>
+                      {nextAppointment.pets?.name || "Pet"}
+                    </Text>
+
+                    <Text style={styles.appointmentDate}>
+                      {formatDate(nextAppointment.appointment_date)}
+                      {nextAppointment.appointment_time
+                        ? ` · ${formatTime(nextAppointment.appointment_time)}`
+                        : ""}
+                    </Text>
+
+                    {nextAppointment.clinic ? (
+                      <Text style={styles.appointmentClinic}>
+                        {nextAppointment.clinic}
+                      </Text>
+                    ) : null}
+                  </View>
+
                   <Ionicons
-                    name="calendar-outline"
-                    size={27}
+                    name="chevron-forward"
+                    size={21}
                     color={COLORS.primary}
                   />
+                </Pressable>
+              ) : (
+                <View style={styles.emptyAppointment}>
+                  <View style={styles.appointmentIcon}>
+                    <Ionicons
+                      name="calendar-outline"
+                      size={27}
+                      color={COLORS.primary}
+                    />
+                  </View>
+
+                  <View style={styles.appointmentInfo}>
+                    <Text style={styles.emptyTitle}>
+                      No upcoming appointments
+                    </Text>
+
+                    <Text style={styles.emptyTextLeft}>
+                      Your next vet visit will appear here.
+                    </Text>
+
+                    <Pressable onPress={openAddAppointment}>
+                      <Text style={styles.textLink}>Schedule a visit</Text>
+                    </Pressable>
+                  </View>
                 </View>
-
-                <View style={styles.appointmentInfo}>
-                  <Text style={styles.emptyTitle}>
-                    No upcoming appointments
-                  </Text>
-
-                  <Text style={styles.emptyTextLeft}>
-                    Your next vet visit will appear here.
-                  </Text>
-
-                  <Pressable onPress={openAddAppointment}>
-                    <Text style={styles.textLink}>Schedule a visit</Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
+              )}
+            </FadeInView>
 
             {/* Quick Actions */}
 
@@ -510,70 +616,80 @@ export default function HomeScreen({ navigation }) {
             />
 
             {medicalRecords.length > 0 ? (
-              medicalRecords.map((record) => {
+              medicalRecords.map((record, index) => {
                 const medicalType = getMedicalType(record.record_type);
 
                 return (
-                  <Pressable
+                  <FadeInView
                     key={record.id}
-                    style={styles.recordCard}
-                    onPress={() => openMedicalRecord(record.id)}
+                    delay={300 + index * 80}
+                    duration={400}
+                    distance={10}
                   >
-                    <View
-                      style={[
-                        styles.recordIcon,
-                        { backgroundColor: medicalType.background },
-                      ]}
+                    <Pressable
+                      style={styles.recordCard}
+                      onPress={() => openMedicalRecord(record.id)}
                     >
-                      <MaterialCommunityIcons
-                        name={medicalType.icon}
-                        size={26}
-                        color={medicalType.color}
-                      />
-                    </View>
+                      <View
+                        style={[
+                          styles.recordIcon,
+                          {
+                            backgroundColor: medicalType.background,
+                          },
+                        ]}
+                      >
+                        <MaterialCommunityIcons
+                          name={medicalType.icon}
+                          size={26}
+                          color={medicalType.color}
+                        />
+                      </View>
 
-                    <View style={styles.recordInfo}>
-                      <Text style={styles.recordTitle}>{record.title}</Text>
+                      <View style={styles.recordInfo}>
+                        <Text style={styles.recordTitle}>{record.title}</Text>
 
-                      <Text style={styles.recordSubtitle}>
-                        {record.pets?.name || "Pet"} ·{" "}
-                        <Text
-                          style={{
-                            color: medicalType.color,
-                            fontWeight: "600",
-                          }}
-                        >
-                          {record.record_type}
+                        <Text style={styles.recordSubtitle}>
+                          {record.pets?.name || "Pet"} ·{" "}
+                          <Text
+                            style={{
+                              color: medicalType.color,
+                              fontWeight: "600",
+                            }}
+                          >
+                            {record.record_type}
+                          </Text>
                         </Text>
-                      </Text>
 
-                      <Text style={styles.recordDate}>
-                        {formatDate(record.record_date)}
-                      </Text>
-                    </View>
+                        <Text style={styles.recordDate}>
+                          {formatDate(record.record_date)}
+                        </Text>
+                      </View>
 
-                    <Ionicons
-                      name="chevron-forward"
-                      size={19}
-                      color={COLORS.textSecondary}
-                    />
-                  </Pressable>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={19}
+                        color={COLORS.textSecondary}
+                      />
+                    </Pressable>
+                  </FadeInView>
                 );
               })
             ) : (
-              <View style={styles.emptyCard}>
-                <Ionicons
-                  name="medkit-outline"
-                  size={36}
-                  color={COLORS.secondary}
-                />
+              <FadeInView delay={300} duration={400} distance={10}>
+                <View style={styles.emptyCard}>
+                  <Ionicons
+                    name="medkit-outline"
+                    size={36}
+                    color={COLORS.secondary}
+                  />
 
-                <Text style={styles.emptyTitle}>No medical records yet</Text>
+                  <Text style={styles.emptyTitle}>No medical records yet</Text>
 
-                <Text style={styles.emptyText}>
-                  Keep your pet's health history in one place.
-                </Text>
-              </View>
+                  <Text style={styles.emptyText}>
+                    Keep your pet's health history in one place.
+                  </Text>
+                </View>
+              </FadeInView>
             )}
 
             <View style={styles.footer}>
@@ -859,6 +975,10 @@ const styles = StyleSheet.create({
   quickActionsRow: {
     flexDirection: "row",
     gap: 12,
+  },
+
+  quickActionWrapper: {
+    flex: 1,
   },
 
   quickAction: {

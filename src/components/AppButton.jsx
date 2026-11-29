@@ -1,4 +1,5 @@
-import { Pressable, Text, StyleSheet } from "react-native";
+import { useEffect, useRef } from "react";
+import { Animated, Pressable, Text, StyleSheet } from "react-native";
 import { COLORS } from "../constants/colors";
 
 export default function AppButton({
@@ -12,44 +13,87 @@ export default function AppButton({
   const isPrimary = variant === "primary";
   const isText = variant === "text";
 
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (disabled) {
+      scale.stopAnimation();
+      scale.setValue(1);
+    }
+  }, [disabled, scale]);
+
+  function animateScale(toValue) {
+    Animated.spring(scale, {
+      toValue,
+      speed: 30,
+      bounciness: 0,
+      useNativeDriver: true,
+    }).start();
+  }
+
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ disabled }}
-      hitSlop={isText ? 8 : 0}
-      style={({ pressed }) => [
-        styles.button,
-        isText
-          ? styles.textButton
-          : isPrimary
-            ? styles.primaryButton
-            : styles.secondaryButton,
-        pressed && !disabled && styles.pressed,
-        disabled && styles.disabled,
+    <Animated.View
+      style={[
+        isText ? styles.textWrapper : styles.wrapper,
         style,
+        { transform: [{ scale }] },
       ]}
     >
-      <Text
-        style={[
-          styles.buttonText,
+      <Pressable
+        onPress={onPress}
+        onPressIn={() => {
+          if (!disabled && !isText) {
+            animateScale(0.97);
+          }
+        }}
+        onPressOut={() => {
+          if (!isText) {
+            animateScale(1);
+          }
+        }}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ disabled }}
+        hitSlop={isText ? 8 : 0}
+        style={({ pressed }) => [
+          styles.button,
           isText
-            ? styles.textButtonText
+            ? styles.textButton
             : isPrimary
-              ? styles.primaryText
-              : styles.secondaryText,
-          textStyle,
+              ? styles.primaryButton
+              : styles.secondaryButton,
+          pressed && !disabled && styles.pressed,
+          disabled && styles.disabled,
         ]}
       >
-        {title}
-      </Text>
-    </Pressable>
+        <Text
+          style={[
+            styles.buttonText,
+            isText
+              ? styles.textButtonText
+              : isPrimary
+                ? styles.primaryText
+                : styles.secondaryText,
+            textStyle,
+          ]}
+        >
+          {title}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
+  wrapper: {
+    width: "100%",
+  },
+
+  textWrapper: {
+    alignSelf: "flex-start",
+  },
+
   button: {
     width: "100%",
     minHeight: 52,
@@ -99,7 +143,6 @@ const styles = StyleSheet.create({
 
   pressed: {
     opacity: 0.8,
-    transform: [{ scale: 0.98 }],
   },
 
   disabled: {
