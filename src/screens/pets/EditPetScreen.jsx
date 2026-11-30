@@ -29,6 +29,7 @@ import PetPhotoPicker from "../../components/PetPhotoPicker";
 export default function EditPetScreen({ navigation, route }) {
   const { petId } = route.params;
   const { user } = useAuth();
+  const userId = user?.id;
 
   const [name, setName] = useState("");
   const [species, setSpecies] = useState("dog");
@@ -75,7 +76,7 @@ export default function EditPetScreen({ navigation, route }) {
   // Load existing pet data
   useEffect(() => {
     async function loadPet() {
-      if (!user) {
+      if (!userId) {
         setLoadError("You must be logged in.");
         setLoading(false);
         return;
@@ -89,7 +90,7 @@ export default function EditPetScreen({ navigation, route }) {
           .from("pets")
           .select("*")
           .eq("id", petId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .single();
 
         if (error) throw error;
@@ -112,7 +113,7 @@ export default function EditPetScreen({ navigation, route }) {
         // Load existing photo
         setPhotoUrl(data.photo_url || null);
         setNewPhoto(null);
-      } catch (error) {
+      } catch {
         setLoadError("Failed to load pet details.");
       } finally {
         setLoading(false);
@@ -120,7 +121,7 @@ export default function EditPetScreen({ navigation, route }) {
     }
 
     loadPet();
-  }, [petId, user?.id]);
+  }, [petId, userId]);
 
   function registerField(field, event) {
     fieldPositions.current[field] = event.nativeEvent.layout.y;
@@ -166,7 +167,7 @@ export default function EditPetScreen({ navigation, route }) {
 
     if (saving || !validateForm()) return;
 
-    if (!user) {
+    if (!userId) {
       Alert.alert("Error", "You must be logged in to edit a pet.");
       return;
     }
@@ -179,7 +180,7 @@ export default function EditPetScreen({ navigation, route }) {
     try {
       // Upload a new photo only if one was selected
       if (newPhoto) {
-        const uploadedPhoto = await uploadPetPhoto(newPhoto, user.id);
+        const uploadedPhoto = await uploadPetPhoto(newPhoto, userId);
 
         updatedPhotoUrl = uploadedPhoto.photoUrl;
         uploadedNewPhotoUrl = uploadedPhoto.photoUrl;
@@ -205,7 +206,7 @@ export default function EditPetScreen({ navigation, route }) {
           photo_url: updatedPhotoUrl,
         })
         .eq("id", petId)
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .select("id")
         .single();
 
@@ -218,7 +219,7 @@ export default function EditPetScreen({ navigation, route }) {
       // Delete the old photo only after a successful update
       if (newPhoto && photoUrl && photoUrl !== updatedPhotoUrl) {
         try {
-          await deletePetPhoto(photoUrl, user.id);
+          await deletePetPhoto(photoUrl, userId);
         } catch (cleanupError) {
           console.warn("Failed to delete old pet photo:", cleanupError);
         }
@@ -239,7 +240,7 @@ export default function EditPetScreen({ navigation, route }) {
       // Remove the newly uploaded photo if the database update fails
       if (uploadedNewPhotoUrl) {
         try {
-          await deletePetPhoto(uploadedNewPhotoUrl, user.id);
+          await deletePetPhoto(uploadedNewPhotoUrl, userId);
         } catch (cleanupError) {
           console.warn("Failed to clean up uploaded photo:", cleanupError);
         }

@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -20,6 +19,7 @@ import { supabase } from "../../services/supabase";
 
 export default function MedicalScreen({ navigation }) {
   const { user } = useAuth();
+  const userId = user?.id;
 
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,7 +28,7 @@ export default function MedicalScreen({ navigation }) {
 
   const loadRecords = useCallback(
     async (showLoader = true) => {
-      if (!user?.id) {
+      if (!userId) {
         setRecords([]);
         setLoading(false);
         setRefreshing(false);
@@ -61,7 +61,7 @@ export default function MedicalScreen({ navigation }) {
           )
         `,
           )
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .order("record_date", { ascending: false });
 
         if (fetchError) {
@@ -78,7 +78,7 @@ export default function MedicalScreen({ navigation }) {
         setRefreshing(false);
       }
     },
-    [user?.id],
+    [userId],
   );
 
   useFocusEffect(
@@ -185,7 +185,7 @@ export default function MedicalScreen({ navigation }) {
         <Text style={styles.emptyTitle}>No medical records yet</Text>
 
         <Text style={styles.emptyText}>
-          Keep your pet's health history organized in one place.
+          Keep your pet&apos;s health history organized in one place.
         </Text>
 
         <TouchableOpacity style={styles.emptyButton} onPress={handleAddRecord}>
@@ -203,7 +203,7 @@ export default function MedicalScreen({ navigation }) {
         <View>
           <Text style={styles.title}>Medical Records</Text>
 
-          <Text style={styles.subtitle}>Your pets' health history</Text>
+          <Text style={styles.subtitle}>Your pet&apos;s health history</Text>
         </View>
 
         <TouchableOpacity style={styles.addButton} onPress={handleAddRecord}>

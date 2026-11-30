@@ -22,6 +22,7 @@ import AppButton from "../../components/AppButton";
 export default function PetDetailsScreen({ navigation, route }) {
   const { petId } = route.params;
   const { user } = useAuth();
+  const userId = user?.id;
 
   const [pet, setPet] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,7 +31,7 @@ export default function PetDetailsScreen({ navigation, route }) {
 
   useEffect(() => {
     async function loadPet() {
-      if (!user) {
+      if (!userId) {
         setError("You must be logged in.");
         setLoading(false);
         return;
@@ -44,13 +45,13 @@ export default function PetDetailsScreen({ navigation, route }) {
           .from("pets")
           .select("*")
           .eq("id", petId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .single();
 
         if (error) throw error;
 
         setPet(data);
-      } catch (error) {
+      } catch {
         setError("Failed to load pet details.");
       } finally {
         setLoading(false);
@@ -58,7 +59,7 @@ export default function PetDetailsScreen({ navigation, route }) {
     }
 
     loadPet();
-  }, [petId, user?.id, route.params?.refresh]);
+  }, [petId, userId, route.params?.refresh]);
 
   function formatDate(date) {
     if (!date) return "Not specified";
@@ -111,7 +112,7 @@ export default function PetDetailsScreen({ navigation, route }) {
   }
 
   async function handleDeletePet() {
-    if (deleting || !user || !pet) return;
+    if (deleting || !userId || !pet) return;
 
     setDeleting(true);
 
@@ -124,7 +125,7 @@ export default function PetDetailsScreen({ navigation, route }) {
         .from("pets")
         .delete()
         .eq("id", petId)
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .select("id");
 
       if (error) throw error;
@@ -136,7 +137,7 @@ export default function PetDetailsScreen({ navigation, route }) {
       // Delete the photo only after the pet was deleted successfully
       if (photoUrl) {
         try {
-          await deletePetPhoto(photoUrl, user.id);
+          await deletePetPhoto(photoUrl, userId);
         } catch (cleanupError) {
           console.warn("Failed to delete pet photo:", cleanupError);
         }

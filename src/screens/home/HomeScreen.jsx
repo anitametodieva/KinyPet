@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -29,7 +29,7 @@ function FadeInView({
   distance = 12,
   duration = 450,
 }) {
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useFocusEffect(
     useCallback(() => {
@@ -106,7 +106,7 @@ function SectionHeader({ title, onPress }) {
 }
 
 function QuickAction({ icon, title, color, background, onPress }) {
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
 
   function animateScale(toValue) {
     Animated.spring(scale, {
@@ -149,6 +149,7 @@ function QuickAction({ icon, title, color, background, onPress }) {
 
 export default function HomeScreen({ navigation }) {
   const { user, signOut } = useAuth();
+  const userId = user?.id;
 
   const [pets, setPets] = useState([]);
   const [nextAppointment, setNextAppointment] = useState(null);
@@ -162,7 +163,7 @@ export default function HomeScreen({ navigation }) {
     user?.user_metadata?.full_name?.trim().split(/\s+/)[0] || "Pet Lover";
 
   const loadDashboard = useCallback(async () => {
-    if (!user?.id) {
+    if (!userId) {
       setLoading(false);
       return;
     }
@@ -175,7 +176,7 @@ export default function HomeScreen({ navigation }) {
           supabase
             .from("pets")
             .select("*")
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .order("created_at", { ascending: false }),
 
           supabase
@@ -196,7 +197,7 @@ export default function HomeScreen({ navigation }) {
               )
             `,
             )
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .eq("status", "scheduled")
             .order("appointment_date", { ascending: true })
             .order("appointment_time", { ascending: true }),
@@ -215,7 +216,7 @@ export default function HomeScreen({ navigation }) {
               )
             `,
             )
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .order("record_date", { ascending: false })
             .limit(3),
         ],
@@ -247,7 +248,7 @@ export default function HomeScreen({ navigation }) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [userId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -686,7 +687,7 @@ export default function HomeScreen({ navigation }) {
                   <Text style={styles.emptyTitle}>No medical records yet</Text>
 
                   <Text style={styles.emptyText}>
-                    Keep your pet's health history in one place.
+                    Keep your pet&apos;s health history in one place.
                   </Text>
                 </View>
               </FadeInView>

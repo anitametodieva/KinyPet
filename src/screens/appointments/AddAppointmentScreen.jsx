@@ -68,6 +68,7 @@ function parseTime(timeString) {
 
 export default function AddAppointmentScreen({ route, navigation }) {
   const { user } = useAuth();
+  const userId = user?.id;
 
   const appointmentId = route.params?.appointmentId;
   const isEditMode = Boolean(appointmentId);
@@ -75,8 +76,12 @@ export default function AddAppointmentScreen({ route, navigation }) {
   const scrollRef = useRef(null);
 
   const [pets, setPets] = useState([]);
-  const [loadingPets, setLoadingPets] = useState(true);
-  const [loadingAppointment, setLoadingAppointment] = useState(isEditMode);
+  const [isLoadingPets, setLoadingPets] = useState(true);
+  const [isLoadingAppointment, setLoadingAppointment] = useState(isEditMode);
+
+  const loadingPets = Boolean(userId) && isLoadingPets;
+  const loadingAppointment =
+    Boolean(userId) && isEditMode && isLoadingAppointment;
 
   const [selectedPetId, setSelectedPetId] = useState(null);
   const [appointmentType, setAppointmentType] = useState("");
@@ -88,7 +93,9 @@ export default function AddAppointmentScreen({ route, navigation }) {
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loadError, setLoadError] = useState("");
+  const [fetchError, setLoadError] = useState("");
+
+  const loadError = !userId ? "Please sign in again." : fetchError;
 
   function scrollToField(y) {
     setTimeout(() => {
@@ -100,6 +107,8 @@ export default function AddAppointmentScreen({ route, navigation }) {
   }
 
   useEffect(() => {
+    if (!userId) return;
+
     let active = true;
 
     async function loadPets() {
@@ -107,7 +116,7 @@ export default function AddAppointmentScreen({ route, navigation }) {
         const { data, error } = await supabase
           .from("pets")
           .select("id, name, species")
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .order("name", { ascending: true });
 
         if (error) throw error;
@@ -123,29 +132,19 @@ export default function AddAppointmentScreen({ route, navigation }) {
       }
     }
 
-    if (user?.id) {
-      loadPets();
-    } else {
-      setLoadingPets(false);
-      setLoadError("Please sign in again.");
-    }
+    loadPets();
 
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [userId]);
 
   useEffect(() => {
-    if (!isEditMode) {
-      setLoadingAppointment(false);
-      return;
-    }
+    if (!isEditMode || !userId) return;
 
     let active = true;
 
     async function loadExistingAppointment() {
-      setLoadingAppointment(true);
-
       try {
         const { data, error } = await supabase
           .from("appointments")
@@ -153,7 +152,7 @@ export default function AddAppointmentScreen({ route, navigation }) {
             "id, pet_id, title, appointment_type, appointment_date, appointment_time, clinic, notes, status",
           )
           .eq("id", appointmentId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .single();
 
         if (error) throw error;
@@ -176,17 +175,12 @@ export default function AddAppointmentScreen({ route, navigation }) {
       }
     }
 
-    if (user?.id) {
-      loadExistingAppointment();
-    } else {
-      setLoadingAppointment(false);
-      setLoadError("Please sign in again.");
-    }
+    loadExistingAppointment();
 
     return () => {
       active = false;
     };
-  }, [appointmentId, isEditMode, user?.id]);
+  }, [appointmentId, isEditMode, userId]);
 
   function validateForm() {
     const newErrors = {};

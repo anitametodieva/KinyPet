@@ -58,6 +58,7 @@ function DetailRow({ icon, label, value }) {
 export default function AppointmentDetailsScreen({ route, navigation }) {
   const appointmentId = route.params?.appointmentId;
   const { user } = useAuth();
+  const userId = user?.id;
 
   const [appointment, setAppointment] = useState(null);
   const [medicalRecordId, setMedicalRecordId] = useState(null);
@@ -68,7 +69,7 @@ export default function AppointmentDetailsScreen({ route, navigation }) {
   const [error, setError] = useState("");
 
   const loadAppointment = useCallback(async () => {
-    if (!user?.id || !appointmentId) {
+    if (!userId || !appointmentId) {
       setError("Appointment not found.");
       setLoading(false);
       return;
@@ -100,7 +101,7 @@ export default function AppointmentDetailsScreen({ route, navigation }) {
         `,
         )
         .eq("id", appointmentId)
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .single();
 
       if (appointmentError) throw appointmentError;
@@ -109,7 +110,7 @@ export default function AppointmentDetailsScreen({ route, navigation }) {
         .from("medical_records")
         .select("id")
         .eq("appointment_id", appointmentId)
-        .eq("user_id", user.id)
+        .eq("user_id", userId)
         .maybeSingle();
 
       if (medicalError) throw medicalError;
@@ -123,7 +124,7 @@ export default function AppointmentDetailsScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  }, [appointmentId, user?.id]);
+  }, [appointmentId, userId]);
 
   useFocusEffect(
     useCallback(() => {

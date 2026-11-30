@@ -74,6 +74,7 @@ function getUploadedFileName(file, path) {
 
 export default function AddMedicalRecordScreen({ route, navigation }) {
   const { user } = useAuth();
+  const userId = user?.id;
 
   const recordId = route.params?.recordId;
   const appointmentId = route.params?.appointmentId;
@@ -84,10 +85,15 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
   const scrollRef = useRef(null);
 
   const [pets, setPets] = useState([]);
-  const [loadingPets, setLoadingPets] = useState(true);
-  const [loadingRecord, setLoadingRecord] = useState(
+  const [isLoadingPets, setLoadingPets] = useState(true);
+  const [isLoadingRecord, setLoadingRecord] = useState(
     isEditMode || isFromAppointment,
   );
+
+  const loadingPets = Boolean(userId) && isLoadingPets;
+
+  const loadingRecord =
+    Boolean(userId) && (isEditMode || isFromAppointment) && isLoadingRecord;
 
   const [selectedPetId, setSelectedPetId] = useState(null);
   const [linkedAppointmentId, setLinkedAppointmentId] = useState(null);
@@ -112,7 +118,9 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
 
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [loadError, setLoadError] = useState("");
+  const [fetchError, setLoadError] = useState("");
+
+  const loadError = !userId ? "Please sign in again." : fetchError;
 
   function scrollToField(y) {
     setTimeout(() => {
@@ -125,6 +133,8 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
 
   // Load the user's pets.
   useEffect(() => {
+    if (!userId) return;
+
     let active = true;
 
     async function loadPets() {
@@ -132,7 +142,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
         const { data, error } = await supabase
           .from("pets")
           .select("id, name, species")
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .order("name", { ascending: true });
 
         if (error) throw error;
@@ -150,33 +160,20 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
       }
     }
 
-    if (user?.id) {
-      loadPets();
-    } else {
-      setLoadingPets(false);
-      setLoadError("Please sign in again.");
-    }
+    loadPets();
 
     return () => {
       active = false;
     };
-  }, [user?.id]);
+  }, [userId]);
 
   // Load an existing medical record when editing.
   useEffect(() => {
-    if (!isEditMode) {
-      if (!isFromAppointment) {
-        setLoadingRecord(false);
-      }
-
-      return;
-    }
+    if (!isEditMode || !userId) return;
 
     let active = true;
 
     async function loadExistingRecord() {
-      setLoadingRecord(true);
-
       try {
         const [recordResult, attachmentsResult] = await Promise.all([
           supabase
@@ -185,14 +182,14 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
               "id, pet_id, title, record_type, record_date, clinic, notes, appointment_id",
             )
             .eq("id", recordId)
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .single(),
 
           supabase
             .from("medical_attachments")
             .select("id, file_path, file_name, file_type")
             .eq("medical_record_id", recordId)
-            .eq("user_id", user.id)
+            .eq("user_id", userId)
             .order("created_at", { ascending: true }),
         ]);
 
@@ -224,39 +221,28 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
       }
     }
 
-    if (user?.id) {
-      loadExistingRecord();
-    } else {
-      setLoadingRecord(false);
-      setLoadError("Please sign in again.");
-    }
+    loadExistingRecord();
 
     return () => {
       active = false;
     };
-  }, [isEditMode, isFromAppointment, recordId, user?.id]);
+  }, [isEditMode, recordId, userId]);
 
   // Prefill the medical form from a completed appointment.
   useEffect(() => {
-    if (!isFromAppointment) return;
+    if (!isFromAppointment || !userId) return;
 
     let active = true;
 
     async function loadAppointmentDetails() {
-      setLoadingRecord(true);
-
       try {
-        if (!user?.id) {
-          throw new Error("Please sign in again.");
-        }
-
         const { data: appointment, error } = await supabase
           .from("appointments")
           .select(
             "id, pet_id, title, appointment_type, appointment_date, clinic, notes, status",
           )
           .eq("id", appointmentId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .single();
 
         if (error) throw error;
@@ -271,7 +257,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
           .from("medical_records")
           .select("id")
           .eq("appointment_id", appointmentId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .maybeSingle();
 
         if (existingError) throw existingError;
@@ -310,7 +296,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
     return () => {
       active = false;
     };
-  }, [appointmentId, isFromAppointment, user?.id]);
+  }, [appointmentId, isFromAppointment, userId]);
 
   const visibleExistingAttachments = existingAttachments.filter(
     (file) => !removedAttachmentIds.includes(file.id),

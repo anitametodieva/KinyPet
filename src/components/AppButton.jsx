@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Pressable, Text, StyleSheet } from "react-native";
 import { COLORS } from "../constants/colors";
 
@@ -13,7 +13,7 @@ export default function AppButton({
   const isPrimary = variant === "primary";
   const isText = variant === "text";
 
-  const scale = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (disabled) {

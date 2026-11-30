@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -12,6 +12,7 @@ import {
 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 
 import AppButton from "../../components/AppButton";
 import { COLORS } from "../../constants/colors";
@@ -20,6 +21,8 @@ import { useAuth } from "../../context/AuthContext";
 
 export default function PetsScreen({ navigation, route }) {
   const { user } = useAuth();
+  const userId = user?.id;
+  const refresh = route.params?.refresh;
 
   const [pets, setPets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,7 +31,7 @@ export default function PetsScreen({ navigation, route }) {
 
   const loadPets = useCallback(
     async (showLoading = false) => {
-      if (!user) {
+      if (!userId) {
         setPets([]);
         setLoading(false);
         return;
@@ -44,32 +47,34 @@ export default function PetsScreen({ navigation, route }) {
         const { data, error } = await supabase
           .from("pets")
           .select("*")
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .order("created_at", { ascending: false });
 
         if (error) throw error;
 
         setPets(data || []);
-      } catch (error) {
+      } catch {
         setError("Failed to load pets. Please try again.");
       } finally {
         setLoading(false);
       }
     },
-    [user?.id],
+    [userId],
   );
 
-  useEffect(() => {
-    loadPets();
-  }, [loadPets, route.params?.refresh]);
-
-  useEffect(() => {
-    const unsubscribe = navigation.addListener("focus", () => {
+  useFocusEffect(
+    useCallback(() => {
       loadPets();
-    });
+    }, [loadPets]),
+  );
 
-    return unsubscribe;
-  }, [navigation, loadPets]);
+  useFocusEffect(
+    useCallback(() => {
+      if (refresh === undefined) return;
+
+      // The list is refreshed when the screen receives focus.
+    }, [refresh]),
+  );
 
   async function handleRefresh() {
     setRefreshing(true);
@@ -80,23 +85,6 @@ export default function PetsScreen({ navigation, route }) {
       setRefreshing(false);
     }
   }
-
-  useEffect(() => {
-    const unsubscribe = navigation
-      .getParent()
-      ?.addListener("tabPress", (event) => {
-        const petsTabKey = navigation
-          .getParent()
-          ?.getState()
-          .routes.find((item) => item.name === "Pets")?.key;
-
-        if (event.target === petsTabKey) {
-          loadPets();
-        }
-      });
-
-    return unsubscribe;
-  }, [navigation, loadPets]);
 
   function renderPet({ item }) {
     return (

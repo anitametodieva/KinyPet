@@ -50,6 +50,7 @@ function isImageAttachment(file) {
 export default function MedicalRecordDetailsScreen({ route, navigation }) {
   const { recordId } = route.params;
   const { user } = useAuth();
+  const userId = user?.id;
 
   const [record, setRecord] = useState(null);
   const [attachments, setAttachments] = useState([]);
@@ -59,7 +60,7 @@ export default function MedicalRecordDetailsScreen({ route, navigation }) {
   const [error, setError] = useState("");
 
   const loadRecord = useCallback(async () => {
-    if (!user?.id || !recordId) {
+    if (!userId || !recordId) {
       setError("Medical record not found.");
       setLoading(false);
       return;
@@ -90,14 +91,14 @@ export default function MedicalRecordDetailsScreen({ route, navigation }) {
           `,
           )
           .eq("id", recordId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .single(),
 
         supabase
           .from("medical_attachments")
           .select("id, file_path, file_name, file_type, created_at")
           .eq("medical_record_id", recordId)
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .order("created_at", { ascending: true }),
       ]);
 
@@ -132,7 +133,7 @@ export default function MedicalRecordDetailsScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  }, [recordId, user?.id]);
+  }, [recordId, userId]);
 
   useFocusEffect(
     useCallback(() => {

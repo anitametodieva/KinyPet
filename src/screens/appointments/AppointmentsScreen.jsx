@@ -56,6 +56,7 @@ function isUpcoming(appointment) {
 
 export default function AppointmentsScreen({ navigation }) {
   const { user } = useAuth();
+  const userId = user?.id;
 
   const [appointments, setAppointments] = useState([]);
   const [activeTab, setActiveTab] = useState("upcoming");
@@ -66,7 +67,7 @@ export default function AppointmentsScreen({ navigation }) {
 
   const loadAppointments = useCallback(
     async (showLoader = true) => {
-      if (!user?.id) {
+      if (!userId) {
         setAppointments([]);
         setLoading(false);
         setRefreshing(false);
@@ -101,7 +102,7 @@ export default function AppointmentsScreen({ navigation }) {
             )
           `,
           )
-          .eq("user_id", user.id)
+          .eq("user_id", userId)
           .order("appointment_date", { ascending: true })
           .order("appointment_time", { ascending: true });
 
@@ -119,7 +120,7 @@ export default function AppointmentsScreen({ navigation }) {
         setRefreshing(false);
       }
     },
-    [user?.id],
+    [userId],
   );
 
   useFocusEffect(
@@ -321,7 +322,7 @@ export default function AppointmentsScreen({ navigation }) {
         <View style={styles.headerText}>
           <Text style={styles.title}>Appointments</Text>
 
-          <Text style={styles.subtitle}>Your pets' veterinary visits</Text>
+          <Text style={styles.subtitle}>Your pet&apos;s veterinary visits</Text>
         </View>
 
         <TouchableOpacity

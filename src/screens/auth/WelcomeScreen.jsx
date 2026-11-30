@@ -41,7 +41,7 @@ export default function WelcomeScreen({ navigation }) {
             </View>
 
             <Text style={styles.subtitle}>
-              Your Pet's Health,{"\n"}All in One Place.
+              Your Pet&apos;s Health,{"\n"}All in One Place.
             </Text>
           </View>
 
