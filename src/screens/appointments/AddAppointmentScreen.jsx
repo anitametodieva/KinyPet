@@ -17,6 +17,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../services/supabase";
+import {
+  formatDateForDB,
+  formatTimeForDB,
+  parseDate,
+  parseTime,
+} from "../../utils/dateUtils";
 
 import AppInput from "../../components/AppInput";
 import AppButton from "../../components/AppButton";
@@ -31,40 +37,6 @@ const APPOINTMENT_TYPES = [
   "Medication",
   "Other",
 ];
-
-function formatDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function formatTime(date) {
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-
-  return `${hours}:${minutes}:00`;
-}
-
-function parseDate(dateString) {
-  if (!dateString) return new Date();
-
-  const [year, month, day] = dateString.split("-").map(Number);
-
-  return new Date(year, month - 1, day);
-}
-
-function parseTime(timeString) {
-  if (!timeString) return null;
-
-  const [hours, minutes] = timeString.split(":").map(Number);
-
-  const date = new Date();
-  date.setHours(hours, minutes, 0, 0);
-
-  return date;
-}
 
 export default function AddAppointmentScreen({ route, navigation }) {
   const { user } = useAuth();
@@ -253,8 +225,8 @@ export default function AddAppointmentScreen({ route, navigation }) {
         pet_id: selectedPetId,
         title: title.trim(),
         appointment_type: appointmentType,
-        appointment_date: formatDate(appointmentDate),
-        appointment_time: formatTime(appointmentTime),
+        appointment_date: formatDateForDB(appointmentDate),
+        appointment_time: formatTimeForDB(appointmentTime),
         clinic: clinic.trim() || null,
         notes: notes.trim() || null,
       };

@@ -16,6 +16,7 @@ import { COLORS } from "../../constants/colors";
 import { getMedicalType } from "../../constants/medicalTypes";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../services/supabase";
+import { formatDisplayDate } from "../../utils/dateUtils";
 
 export default function MedicalScreen({ navigation }) {
   const { user } = useAuth();
@@ -144,7 +145,9 @@ export default function MedicalScreen({ navigation }) {
 
             <Text style={styles.metaSeparator}>•</Text>
 
-            <Text style={styles.recordDate}>{item.record_date}</Text>
+            <Text style={styles.recordDate}>
+              {formatDisplayDate(item.record_date)}
+            </Text>
           </View>
 
           {item.clinic ? (

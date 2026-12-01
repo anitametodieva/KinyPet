@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../services/supabase";
+import { formatDateForDB, parseDate } from "../../utils/dateUtils";
 
 import AppInput from "../../components/AppInput";
 import AppButton from "../../components/AppButton";
@@ -37,22 +38,6 @@ const RECORD_TYPES = [
 ];
 
 const MAX_ATTACHMENTS = 10;
-
-function formatDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function parseDate(dateString) {
-  if (!dateString) return new Date();
-
-  const [year, month, day] = dateString.split("-").map(Number);
-
-  return new Date(year, month - 1, day);
-}
 
 function getStoredFileType(path) {
   const extension = path?.split(".").pop()?.toLowerCase();
@@ -350,7 +335,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
 
     if (!recordDate) {
       newErrors.date = "Please select a date.";
-    } else if (formatDate(recordDate) > formatDate(new Date())) {
+    } else if (formatDateForDB(recordDate) > formatDateForDB(new Date())) {
       newErrors.date = "Medical records cannot have a future date.";
     }
 
@@ -428,7 +413,7 @@ export default function AddMedicalRecordScreen({ route, navigation }) {
         pet_id: selectedPetId,
         title: title.trim(),
         record_type: recordType,
-        record_date: formatDate(recordDate),
+        record_date: formatDateForDB(recordDate),
         clinic: clinic.trim() || null,
         notes: notes.trim() || null,
         ...(!isEditMode && isFromAppointment

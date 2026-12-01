@@ -1,41 +1,138 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# KinyPet – Project Guidelines
 
-## Expo has changed — do not trust your training data
+## Project Overview
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+KinyPet is a mobile application for managing pets, medical records,
+medical attachments, and veterinary appointments.
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+The application uses:
+
+- React Native
+- Expo
+- JavaScript (JSX)
+- React Navigation
+- Supabase
+- AsyncStorage
+- npm
+
+Prioritize mobile-first design, performance, maintainability,
+and cross-platform compatibility.
+
+## Project Structure
+
+- `assets/` – application images, icons, and splash screen assets
+- `src/components/` – reusable UI components
+- `src/constants/` – shared colors and application constants
+- `src/context/` – authentication and session management
+- `src/navigation/` – application navigators
+- `src/screens/` – application screens
+- `src/services/` – Supabase and storage services
+- `src/utils/` – reusable utility functions
+
+## Expo Compatibility
+
+Before changing Expo or React Native APIs:
+
+1. Check the installed Expo SDK version in `package.json`.
+2. Consult the matching official Expo documentation.
+3. Verify compatibility before adding or updating dependencies.
+
+Use `npx expo install` for Expo-compatible native dependencies.
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+npm install
+npm start
+npm run android
+npm run ios
+npm run lint
+npx expo-doctor
+npx expo install --check
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint and test affected functionality before completing changes.
 
-## Navigation & Routing
+Do not use forced dependency updates without checking compatibility.
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+## Navigation
 
-## Building with EAS
+- Use React Navigation.
+- Keep navigator definitions in `src/navigation/`.
+- Use stack and bottom tab navigators.
+- Keep screens in `src/screens/`.
+- Pass record IDs through route parameters.
+- Preserve authentication-based navigation.
+- Do not introduce Expo Router.
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+## Backend and Authentication
 
-## Rules
+- Use Supabase for authentication, database operations, and file storage.
+- Keep authentication state in AuthContext.
+- Preserve session persistence.
+- Respect Row Level Security policies.
+- Scope user-specific database operations to the authenticated user.
+- Never expose service role keys or private credentials.
+- Keep local environment files out of version control.
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+## Code Quality
+
+- Use JavaScript and JSX.
+- Use functional components and React hooks.
+- Reuse shared components and utility functions.
+- Avoid unnecessary code duplication.
+- Keep loading, error, and empty states.
+- Preserve form validation and keyboard handling.
+- Keep meaningful error logging.
+- Avoid unnecessary dependencies and refactoring.
+
+## Date and Time Handling
+
+Use the shared functions in `src/utils/dateUtils.js`.
+
+- Database dates: YYYY-MM-DD
+- Display dates: DD.MM.YYYY
+- Database times: HH:mm:ss
+- Display times: HH:mm
+
+Preserve local date and time handling.
+
+## Design Guidelines
+
+- Use the shared colors from `src/constants/colors.js`.
+- Maintain consistent spacing, typography, and border radii.
+- Reuse existing UI components.
+- Preserve the application's lavender and sage green visual identity.
+- Support safe areas and mobile keyboard interactions.
+- Keep animations lightweight and purposeful.
+
+## Native Features
+
+Preserve the existing native functionality:
+
+- Camera and image selection
+- Pet photo uploads
+- Medical document selection
+- Native date and time pickers
+
+Handle permissions, cancellation, and errors appropriately.
+
+## Building and Deployment
+
+Use EAS for Android application builds.
+
+- Check Expo SDK compatibility before building.
+- Configure required environment variables.
+- Keep native configuration in `app.json` and config plugins.
+- Test the installed Android APK before release.
+- Verify authentication, navigation, CRUD operations,
+  file uploads, and native features.
+
+## Development Rules
+
+- Preserve existing working functionality.
+- Avoid unrelated changes.
+- Test changes incrementally.
+- Keep commits meaningful and descriptive.
+- Do not commit generated files, local IDE settings,
+  dependencies, or private credentials.

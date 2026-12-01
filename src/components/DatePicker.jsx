@@ -11,18 +11,9 @@ import { Ionicons } from "@expo/vector-icons";
 import NativeDateTimePicker, {
   DateTimePickerAndroid,
 } from "@react-native-community/datetimepicker";
+import { formatDateForDB } from "../utils/dateUtils";
 
 import { COLORS } from "../constants/colors";
-
-function formatDate(date) {
-  if (!date) return null;
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
 
 export default function DatePicker({
   label = "Date",
@@ -78,7 +69,7 @@ export default function DatePicker({
         />
 
         <Text style={[styles.dateText, !value && styles.placeholder]}>
-          {formatDate(value) || "Select date"}
+          {formatDateForDB(value) || "Select date"}
         </Text>
 
         <Ionicons name="chevron-down" size={18} color={COLORS.textSecondary} />

@@ -11,17 +11,9 @@ import { Ionicons } from "@expo/vector-icons";
 import NativeDateTimePicker, {
   DateTimePickerAndroid,
 } from "@react-native-community/datetimepicker";
+import { formatPickerTime } from "../utils/dateUtils";
 
 import { COLORS } from "../constants/colors";
-
-function formatTime(date) {
-  if (!date) return null;
-
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-
-  return `${hours}:${minutes}`;
-}
 
 export default function TimePicker({ label = "Time", value, onChange }) {
   const [showIOSPicker, setShowIOSPicker] = useState(false);
@@ -66,7 +58,7 @@ export default function TimePicker({ label = "Time", value, onChange }) {
         <Ionicons name="time-outline" size={20} color={COLORS.textSecondary} />
 
         <Text style={[styles.timeText, !value && styles.placeholder]}>
-          {formatTime(value) || "Select time"}
+          {formatPickerTime(value) || "Select time"}
         </Text>
 
         <Ionicons name="chevron-down" size={18} color={COLORS.textSecondary} />

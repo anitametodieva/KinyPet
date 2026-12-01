@@ -17,43 +17,14 @@ import { COLORS } from "../../constants/colors";
 import { getMedicalType } from "../../constants/medicalTypes";
 import { supabase } from "../../services/supabase";
 import { useAuth } from "../../context/AuthContext";
+import { formatDisplayDate, formatDisplayTime } from "../../utils/dateUtils";
+import DetailRow from "../../components/DetailRow";
 
 const STATUS_LABELS = {
   scheduled: "Scheduled",
   completed: "Completed",
   cancelled: "Cancelled",
 };
-
-function formatDate(dateString) {
-  if (!dateString) return "";
-
-  const [year, month, day] = dateString.split("-");
-
-  return `${day}.${month}.${year}`;
-}
-
-function formatTime(timeString) {
-  if (!timeString) return "";
-
-  return timeString.slice(0, 5);
-}
-
-function DetailRow({ icon, label, value }) {
-  if (!value) return null;
-
-  return (
-    <View style={styles.detailRow}>
-      <View style={styles.detailIcon}>
-        <Ionicons name={icon} size={21} color={COLORS.primary} />
-      </View>
-
-      <View style={styles.detailTextContainer}>
-        <Text style={styles.detailLabel}>{label}</Text>
-        <Text style={styles.detailValue}>{value}</Text>
-      </View>
-    </View>
-  );
-}
 
 export default function AppointmentDetailsScreen({ route, navigation }) {
   const appointmentId = route.params?.appointmentId;
@@ -418,13 +389,13 @@ export default function AppointmentDetailsScreen({ route, navigation }) {
           <DetailRow
             icon="calendar-outline"
             label="Date"
-            value={formatDate(appointment.appointment_date)}
+            value={formatDisplayDate(appointment.appointment_date)}
           />
 
           <DetailRow
             icon="time-outline"
             label="Time"
-            value={formatTime(appointment.appointment_time)}
+            value={formatDisplayTime(appointment.appointment_time)}
           />
 
           <DetailRow
@@ -726,40 +697,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     paddingHorizontal: 18,
     paddingVertical: 8,
-  },
-
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    paddingVertical: 15,
-    gap: 14,
-  },
-
-  detailIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  detailTextContainer: {
-    flex: 1,
-    paddingTop: 2,
-  },
-
-  detailLabel: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginBottom: 5,
-  },
-
-  detailValue: {
-    fontSize: 15,
-    color: COLORS.text,
-    fontWeight: "600",
-    lineHeight: 22,
   },
 
   medicalCard: {

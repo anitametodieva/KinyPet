@@ -17,26 +17,13 @@ import { COLORS } from "../../constants/colors";
 import { getMedicalType } from "../../constants/medicalTypes";
 import { useAuth } from "../../context/AuthContext";
 import { supabase } from "../../services/supabase";
+import { formatDisplayDate, formatDisplayTime } from "../../utils/dateUtils";
 
 const STATUS_LABELS = {
   scheduled: "Scheduled",
   completed: "Completed",
   cancelled: "Cancelled",
 };
-
-function formatDate(dateString) {
-  if (!dateString) return "";
-
-  const [year, month, day] = dateString.split("-");
-
-  return `${day}.${month}.${year}`;
-}
-
-function formatTime(timeString) {
-  if (!timeString) return "";
-
-  return timeString.slice(0, 5);
-}
 
 function isUpcoming(appointment) {
   // Completed and cancelled appointments belong in Past.
@@ -190,7 +177,7 @@ export default function AppointmentsScreen({ navigation }) {
             />
 
             <Text style={styles.metaText}>
-              {formatDate(item.appointment_date)}
+              {formatDisplayDate(item.appointment_date)}
             </Text>
 
             <Ionicons
@@ -200,7 +187,7 @@ export default function AppointmentsScreen({ navigation }) {
             />
 
             <Text style={styles.metaText}>
-              {formatTime(item.appointment_time)}
+              {formatDisplayTime(item.appointment_time)}
             </Text>
           </View>
 

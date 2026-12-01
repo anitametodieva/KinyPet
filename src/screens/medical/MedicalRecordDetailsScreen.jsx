@@ -13,32 +13,17 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
+import DetailRow from "../../components/DetailRow";
 
 import { COLORS } from "../../constants/colors";
 import { getMedicalType } from "../../constants/medicalTypes";
+import { formatDisplayDate } from "../../utils/dateUtils";
 import { supabase } from "../../services/supabase";
 import { useAuth } from "../../context/AuthContext";
 import {
   getMedicalDocumentUrl,
   deleteMedicalDocument,
 } from "../../services/medicalDocumentService";
-
-function DetailRow({ icon, label, value }) {
-  if (!value) return null;
-
-  return (
-    <View style={styles.detailRow}>
-      <View style={styles.detailIcon}>
-        <Ionicons name={icon} size={21} color={COLORS.primary} />
-      </View>
-
-      <View style={styles.detailTextContainer}>
-        <Text style={styles.detailLabel}>{label}</Text>
-        <Text style={styles.detailValue}>{value}</Text>
-      </View>
-    </View>
-  );
-}
 
 function isImageAttachment(file) {
   return (
@@ -367,7 +352,7 @@ export default function MedicalRecordDetailsScreen({ route, navigation }) {
           <DetailRow
             icon="calendar-outline"
             label="Date"
-            value={record.record_date}
+            value={formatDisplayDate(record.record_date)}
           />
 
           <DetailRow
@@ -561,40 +546,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
     paddingHorizontal: 18,
     paddingVertical: 8,
-  },
-
-  detailRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    paddingVertical: 15,
-    gap: 14,
-  },
-
-  detailIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  detailTextContainer: {
-    flex: 1,
-    paddingTop: 2,
-  },
-
-  detailLabel: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginBottom: 5,
-  },
-
-  detailValue: {
-    fontSize: 15,
-    color: COLORS.text,
-    fontWeight: "600",
-    lineHeight: 22,
   },
 
   attachmentCard: {

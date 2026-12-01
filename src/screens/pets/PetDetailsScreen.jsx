@@ -18,6 +18,7 @@ import { supabase } from "../../services/supabase";
 import { deletePetPhoto } from "../../services/petPhotoService";
 import { useAuth } from "../../context/AuthContext";
 import AppButton from "../../components/AppButton";
+import { formatDisplayDate } from "../../utils/dateUtils";
 
 export default function PetDetailsScreen({ navigation, route }) {
   const { petId } = route.params;
@@ -60,13 +61,6 @@ export default function PetDetailsScreen({ navigation, route }) {
 
     loadPet();
   }, [petId, userId, route.params?.refresh]);
-
-  function formatDate(date) {
-    if (!date) return "Not specified";
-
-    const [year, month, day] = date.split("-");
-    return `${day}.${month}.${year}`;
-  }
 
   function formatValue(value) {
     if (value === null || value === undefined || value === "") {
@@ -207,7 +201,7 @@ export default function PetDetailsScreen({ navigation, route }) {
           {renderDetail(
             "calendar-outline",
             "Date of Birth",
-            formatDate(pet.birth_date),
+            formatDisplayDate(pet.birth_date, "Not specified"),
           )}
 
           {renderDetail(

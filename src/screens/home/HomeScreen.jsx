@@ -21,6 +21,7 @@ import { useAuth } from "../../context/AuthContext";
 import { COLORS } from "../../constants/colors";
 import { getMedicalType } from "../../constants/medicalTypes";
 import { supabase } from "../../services/supabase";
+import { formatDisplayDate, formatDisplayTime } from "../../utils/dateUtils";
 
 function FadeInView({
   children,
@@ -69,18 +70,6 @@ function FadeInView({
       {children}
     </Animated.View>
   );
-}
-
-function formatDate(date) {
-  if (!date) return "";
-
-  const [year, month, day] = date.split("-");
-
-  return `${day}.${month}.${year}`;
-}
-
-function formatTime(time) {
-  return time ? time.slice(0, 5) : "";
 }
 
 function formatSpecies(species) {
@@ -533,9 +522,9 @@ export default function HomeScreen({ navigation }) {
                     </Text>
 
                     <Text style={styles.appointmentDate}>
-                      {formatDate(nextAppointment.appointment_date)}
+                      {formatDisplayDate(nextAppointment.appointment_date)}
                       {nextAppointment.appointment_time
-                        ? ` · ${formatTime(nextAppointment.appointment_time)}`
+                        ? ` · ${formatDisplayTime(nextAppointment.appointment_time)}`
                         : ""}
                     </Text>
 
@@ -662,7 +651,7 @@ export default function HomeScreen({ navigation }) {
                         </Text>
 
                         <Text style={styles.recordDate}>
-                          {formatDate(record.record_date)}
+                          {formatDisplayDate(record.record_date)}
                         </Text>
                       </View>
 
