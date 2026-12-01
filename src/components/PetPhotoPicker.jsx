@@ -18,6 +18,9 @@ export default function PetPhotoPicker({
   photo,
   onChangePhoto,
   existingPhotoUrl = null,
+  placeholderIcon = "paw-outline",
+  dialogTitle = "Pet Photo",
+  includeBase64 = true,
 }) {
   async function chooseFromGallery() {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -35,7 +38,7 @@ export default function PetPhotoPicker({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.7,
-      base64: true,
+      base64: includeBase64,
     });
 
     if (!result.canceled) {
@@ -55,7 +58,7 @@ export default function PetPhotoPicker({
       allowsEditing: true,
       aspect: [1, 1],
       quality: 0.7,
-      base64: true,
+      base64: includeBase64,
     });
 
     if (!result.canceled) {
@@ -78,7 +81,7 @@ export default function PetPhotoPicker({
         },
       );
     } else {
-      Alert.alert("Pet Photo", "Choose an option", [
+      Alert.alert(dialogTitle, "Choose an option", [
         { text: "Take Photo", onPress: takePhoto },
         { text: "Choose from Gallery", onPress: chooseFromGallery },
         { text: "Cancel", style: "cancel" },
@@ -94,7 +97,7 @@ export default function PetPhotoPicker({
         {imageUri ? (
           <Image source={{ uri: imageUri }} style={styles.petPhoto} />
         ) : (
-          <Ionicons name="paw-outline" size={54} color={COLORS.primary} />
+          <Ionicons name={placeholderIcon} size={54} color={COLORS.primary} />
         )}
 
         <View style={styles.cameraButton}>

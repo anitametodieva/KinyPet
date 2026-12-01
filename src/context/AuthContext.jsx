@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
 import { supabase } from "../services/supabase";
 
 const AuthContext = createContext(null);
@@ -24,6 +30,27 @@ export function AuthProvider({ children }) {
     });
 
     return () => subscription.unsubscribe();
+  }, []);
+
+  const refreshUser = useCallback(async () => {
+    const { data, error } = await supabase.auth.getUser();
+
+    if (error) throw error;
+
+    if (data.user) {
+      setSession((currentSession) => {
+        if (!currentSession || currentSession.user.id !== data.user.id) {
+          return currentSession;
+        }
+
+        return {
+          ...currentSession,
+          user: data.user,
+        };
+      });
+    }
+
+    return data.user;
   }, []);
 
   async function signUp(name, email, password) {
@@ -68,6 +95,7 @@ export function AuthProvider({ children }) {
         signUp,
         signIn,
         signOut,
+        refreshUser,
       }}
     >
       {children}

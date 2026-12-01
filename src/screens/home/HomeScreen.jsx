@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,6 @@ import {
   Image,
   ActivityIndicator,
   RefreshControl,
-  Alert,
   Animated,
   Easing,
 } from "react-native";
@@ -137,8 +136,9 @@ function QuickAction({ icon, title, color, background, onPress }) {
 }
 
 export default function HomeScreen({ navigation }) {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const userId = user?.id;
+  const scrollRef = useRef(null);
 
   const [pets, setPets] = useState([]);
   const [nextAppointment, setNextAppointment] = useState(null);
@@ -241,6 +241,11 @@ export default function HomeScreen({ navigation }) {
 
   useFocusEffect(
     useCallback(() => {
+      scrollRef.current?.scrollTo({
+        y: 0,
+        animated: false,
+      });
+
       loadDashboard();
     }, [loadDashboard]),
   );
@@ -252,14 +257,6 @@ export default function HomeScreen({ navigation }) {
       await loadDashboard();
     } finally {
       setRefreshing(false);
-    }
-  }
-
-  async function handleLogout() {
-    try {
-      await signOut();
-    } catch (error) {
-      Alert.alert("Logout failed", error.message);
     }
   }
 
@@ -311,6 +308,7 @@ export default function HomeScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -326,18 +324,14 @@ export default function HomeScreen({ navigation }) {
 
         <View style={styles.header}>
           <View style={styles.brand}>
-            <Ionicons name="paw" size={22} color={COLORS.primary} />
+            <Image
+              source={require("../../../assets/images/decorations/logo-symbol.png")}
+              style={styles.logo}
+              resizeMode="contain"
+            />
 
             <Text style={styles.brandText}>KinyPet</Text>
           </View>
-
-          <Pressable
-            style={styles.logoutButton}
-            onPress={handleLogout}
-            accessibilityLabel="Log out"
-          >
-            <Ionicons name="log-out-outline" size={24} color={COLORS.primary} />
-          </Pressable>
         </View>
 
         {/* Animated Welcome Card */}
@@ -707,8 +701,6 @@ const styles = StyleSheet.create({
   },
 
   header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     marginBottom: 22,
   },
@@ -716,22 +708,19 @@ const styles = StyleSheet.create({
   brand: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    justifyContent: "center",
+    gap: 7,
+  },
+
+  logo: {
+    width: 38,
+    height: 38,
   },
 
   brandText: {
-    fontSize: 24,
-    fontWeight: "800",
+    fontSize: 25,
+    fontWeight: "700",
     color: COLORS.primary,
-  },
-
-  logoutButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.primaryLight,
-    alignItems: "center",
-    justifyContent: "center",
   },
 
   welcomeCard: {

@@ -5,6 +5,7 @@ import HomeScreen from "../screens/home/HomeScreen";
 import PetsNavigator from "./PetsNavigator";
 import MedicalNavigator from "./MedicalNavigator";
 import AppointmentsNavigator from "./AppointmentsNavigator";
+import ProfileNavigator from "./ProfileNavigator";
 import { COLORS } from "../constants/colors";
 
 const Tab = createBottomTabNavigator();
@@ -16,6 +17,10 @@ export default function MainNavigator() {
         headerShown: false,
         tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.textSecondary,
+        tabBarLabelStyle: {
+          fontSize: 9,
+          fontWeight: "500",
+        },
         tabBarStyle: {
           backgroundColor: COLORS.surface,
           borderTopColor: COLORS.border,
@@ -29,6 +34,7 @@ export default function MainNavigator() {
             Pets: focused ? "paw" : "paw-outline",
             Medical: focused ? "medkit" : "medkit-outline",
             Appointments: focused ? "calendar" : "calendar-outline",
+            Profile: focused ? "person" : "person-outline",
           };
 
           return (
@@ -59,6 +65,14 @@ export default function MainNavigator() {
       <Tab.Screen
         name="Appointments"
         component={AppointmentsNavigator}
+        options={{
+          popToTopOnBlur: true,
+        }}
+      />
+
+      <Tab.Screen
+        name="Profile"
+        component={ProfileNavigator}
         options={{
           popToTopOnBlur: true,
         }}
