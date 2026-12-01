@@ -16,7 +16,7 @@ A mobile pet care management application.
 
 ## Download APK
 
-Android APK — build in progress.
+[Download KinyPet v1.0.0 — Android APK](https://expo.dev/accounts/anita.metodieva/projects/KinyPet/builds/80527ad9-f2e8-4ad9-8100-52c486c1d26e)
 
 ## Tech Stack
 
@@ -33,6 +33,10 @@ Android APK — build in progress.
 
 Download the APK, allow installation from unknown sources if required,
 and install the application on an Android device.
+
+The APK is preconfigured with a working Supabase backend.
+No additional configuration or Expo account is required.
+An internet connection is required to use the application.
 
 ### Local Development
 
@@ -62,8 +66,13 @@ Prerequisites: Node.js, npm and Expo Go or an Android/iOS emulator.
 5. Scan the QR code with Expo Go or launch the application
    on an emulator.
 
-The application requires an internet connection and a configured
-Supabase backend.
+Local development requires an internet connection and a Supabase
+project configured with the required database tables, storage buckets,
+authentication settings and Row Level Security policies.
+
+The `.env` file is excluded from version control.
+
+For testing without backend configuration, use the provided Android APK.
 
 ---
 
