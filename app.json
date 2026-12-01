@@ -11,6 +11,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.kinypet.app",
       "adaptiveIcon": {
         "backgroundColor": "#FAF9FC",
         "foregroundImage": "./assets/adaptive-icon.png",
@@ -33,6 +34,11 @@
         }
       ],
       "expo-status-bar"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "750afaf0-0b78-4742-9112-b6f37940ceae"
+      }
+    }
   }
 }
